@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useMsal } from '@azure/msal-react';
 import { Loader2, LogIn, LogOut, ShieldCheck } from 'lucide-react';
@@ -161,7 +161,7 @@ function App() {
   const showcaseActive = isAuthenticated && !signedOut && !isLoggingOut && !error && interfaceMode === 'previous';
   const professionalActive = isAuthenticated && !signedOut && !isLoggingOut && !error && interfaceMode === 'professional';
 
-  const applyAuthenticatedUser = (active) => {
+  const applyAuthenticatedUser = useCallback((active) => {
     if (!active) {
       throw new Error('Falha ao obter a conta autenticada.');
     }
@@ -178,7 +178,7 @@ function App() {
       email: active?.username,
     });
     setCurrentUser({ name: active?.name, email: active?.username });
-  };
+  }, [instance]);
 
   useEffect(() => {
     const ensureLogin = async () => {
@@ -216,7 +216,7 @@ function App() {
     };
 
     ensureLogin();
-  }, [accounts, inProgress, instance, isLoggingOut, signedOut]);
+  }, [accounts, applyAuthenticatedUser, inProgress, instance, isLoggingOut, signedOut]);
 
   useEffect(() => {
     setMobileOpen(false);

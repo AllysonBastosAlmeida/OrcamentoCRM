@@ -7,7 +7,7 @@ import { getResolvedProductServiceReference } from '../services/api.js';
 import { formatCurrency } from '../utils/formatters.js';
 import { buildImportPreview } from '../utils/quoteImporter.js';
 import { getCurrentUser } from '../utils/userSession.js';
-import { useToast } from './ToastHost.jsx';
+import { useToast } from '../hooks/useToast.js';
 
 const defaultValid = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 

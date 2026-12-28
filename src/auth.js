@@ -67,7 +67,7 @@ export const acquireToken = async () => {
       account,
     });
     return response.accessToken;
-  } catch (error) {
+  } catch {
     const result = await msalInstance.acquireTokenPopup(loginRequest);
     return result.accessToken;
   }

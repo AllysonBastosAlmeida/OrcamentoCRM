@@ -43,7 +43,7 @@ const toNumber = (value) => {
   if (typeof value === 'number') return value;
   if (!value) return 0;
   const str = value.toString();
-  const cleaned = str.replace(/[^0-9,.\-]/g, '');
+  const cleaned = str.replace(/[^0-9,.-]/g, '');
   if (!cleaned) return 0;
   if (cleaned.includes('.') && cleaned.includes(',')) {
     const normalized = cleaned.replace(/\./g, '').replace(',', '.');
@@ -119,15 +119,14 @@ export const exportQuoteToPDF = async (quote, options = {}) => {
   const { download = true } = options;
   const { jsPDF, autoTable, PDFDocument, StandardFonts, degrees, rgb } = await loadPdfDeps();
   const doc = new jsPDF();
-  const title = 'Orçamento';
-  const brand = import.meta.env?.VITE_APP_TITLE || 'CRM Orçamentos';
   const today = new Date().toLocaleDateString('pt-BR');
   const logoData = import.meta.env?.VITE_PDF_LOGO_DATA; // base64 opcional (PNG/JPEG)
   const safe = (value) =>
     (value || '')
       .toString()
       .trim()
-      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+      .replace(/[<>:"/\\|?*]/g, '')
+      .split('').filter(character => character.charCodeAt(0) >= 32).join('')
       .replace(/\s+/g, ' ');
   const filename = `${safe(quote.title || 'Orcamento')} - ${safe(quote.clientCompany || 'cliente')}.pdf`;
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -140,15 +139,6 @@ export const exportQuoteToPDF = async (quote, options = {}) => {
     muted: [99, 115, 129],
     surface: [246, 248, 252],
     border: [226, 232, 240],
-  };
-
-  const drawLabelValue = (x, y, label, value, valueColor = [17, 24, 39]) => {
-    doc.setFontSize(9);
-    doc.setTextColor(...palette.muted);
-    doc.text(label, x, y);
-    doc.setTextColor(...valueColor);
-    doc.setFontSize(11);
-    doc.text(value, x, y + 4.5);
   };
 
   const summaryCard = (x, y, width, titleText, valueText, bgColor) => {

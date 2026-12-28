@@ -476,13 +476,11 @@ export const updateQuoteApprovalStatus = async (poNumber, approvalStatus) => {
 
     try {
       for (const update of updates) {
-        // eslint-disable-next-line no-await-in-loop
         await doPatch(update.columnIndex, update.value);
       }
     } catch (err) {
       if (canUseFallback) {
         for (const update of updates) {
-          // eslint-disable-next-line no-await-in-loop
           await doPatch(update.columnIndex, update.value, true);
         }
       } else {
@@ -544,13 +542,11 @@ export const updateQuoteConditionStatus = async (poNumber, conditionStatus, sync
 
     try {
       for (const update of updates) {
-        // eslint-disable-next-line no-await-in-loop
         await patchCell(update.columnIndex, update.value);
       }
     } catch (error) {
       if (!siteId) throw error;
       for (const update of updates) {
-        // eslint-disable-next-line no-await-in-loop
         await patchCell(update.columnIndex, update.value, true);
       }
     }

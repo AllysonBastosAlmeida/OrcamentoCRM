@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronDown, X } from 'lucide-react';
 import LogoutButton from './LogoutButton.jsx';
 import { findShowcaseGroupByPath, showcaseNavGroups } from './navLinks.js';
 
-const ShowcaseMobileSidebar = ({
-  open,
+const ShowcaseMobileSidebarContent = ({
   onClose,
   currentPath,
   appTitle,
@@ -24,16 +23,6 @@ const ShowcaseMobileSidebar = ({
   }, [user]);
   const activeGroup = findShowcaseGroupByPath(currentPath);
   const [openGroupId, setOpenGroupId] = useState(activeGroup.id);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    setOpenGroupId(activeGroup.id);
-  }, [activeGroup.id, open]);
-
-  if (!open) return null;
 
   return (
     <div className="showcase-mobile-overlay lg:hidden">
@@ -106,6 +95,11 @@ const ShowcaseMobileSidebar = ({
       </aside>
     </div>
   );
+};
+
+const ShowcaseMobileSidebar = (props) => {
+  if (!props.open) return null;
+  return <ShowcaseMobileSidebarContent key={findShowcaseGroupByPath(props.currentPath).id} {...props} />;
 };
 
 export default ShowcaseMobileSidebar;

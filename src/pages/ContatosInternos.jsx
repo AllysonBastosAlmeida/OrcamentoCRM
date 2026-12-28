@@ -3,7 +3,7 @@ import { Briefcase, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useEmployees } from '../hooks/useEmployees.js';
 import ModalPortal from '../components/ModalPortal.jsx';
-import { useToast } from '../components/ToastHost.jsx';
+import { useToast } from '../hooks/useToast.js';
 
 const emptyEmployee = {
   id: '',

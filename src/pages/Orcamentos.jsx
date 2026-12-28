@@ -12,12 +12,14 @@ import { graphConfig } from '../services/api.js';
 import { useClients } from '../hooks/useClients.js';
 import { formatCurrency } from '../utils/formatters.js';
 import { getAuditLog } from '../utils/audit.js';
-import { useToast } from '../components/ToastHost.jsx';
+import { useToast } from '../hooks/useToast.js';
 import { createQuoteDraft } from '../services/mail.js';
 import { calculateQuoteProfitability } from '../utils/profitability.js';
 import { getCurrentUser } from '../utils/userSession.js';
 
 const FILTERS_KEY = 'crm-orcamentos:orcamentos-filters';
+const normalizeText = (value) => value?.toString().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+const normalizeApproval = (value) => normalizeText(value);
 const INTERNAL_EMAIL_CC = [
   'contato@cleverconnection.com.br',
   'allyson.bastos@cleverconnection.com.br',
@@ -391,14 +393,6 @@ const Orcamentos = () => {
   const [profitabilityDetailType, setProfitabilityDetailType] = useState(null);
   const [exportingListFormat, setExportingListFormat] = useState(null);
 
-  const normalizeText = (value) =>
-    value
-      ?.toString()
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .trim()
-      .toLowerCase();
-  const normalizeApproval = (value) => normalizeText(value);
   const modalClose = () => {
     setSelected(null);
     setPrefillQuote(null);
@@ -500,7 +494,6 @@ const Orcamentos = () => {
 
   const handleApprovalChange = async (quote, nextStatus) => {
     if (!quote) return;
-    const isCompleted = normalizeApproval(nextStatus).includes('conclu');
     const quoteIsCompleted = normalizeApproval(quote.condition).includes('conclu');
     const current = quoteIsCompleted
       ? 'concluido'

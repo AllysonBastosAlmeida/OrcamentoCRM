@@ -26,6 +26,13 @@ import { formatCurrency } from '../utils/formatters.js';
 import { calculateQuoteProfitability } from '../utils/profitability.js';
 
 const DASHBOARD_LAYOUT_STORAGE_KEY = 'orcamentocrm.dashboard.layouts.v2';
+const normalizeText = (value) => (value || '').toString().trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+const approvalKey = (quote) => {
+  const status = normalizeText(quote.approvalStatus);
+  if (status.includes('reprov')) return 'reprovado';
+  if (status.includes('aprov')) return 'aprovado';
+  return 'aguardando';
+};
 const LEGACY_APPROVED_MARGIN_RATE = 0.35;
 const ExportButtons = lazy(() => import('../components/ExportButtons.jsx'));
 const loadExporters = () => import('../utils/exporters.js');
@@ -207,7 +214,7 @@ const toNumber = (val) => {
   if (typeof val === 'number') return val;
   if (!val) return 0;
   const str = val.toString();
-  const cleaned = str.replace(/[^0-9,.\-]/g, '');
+  const cleaned = str.replace(/[^0-9,.-]/g, '');
   if (!cleaned) return 0;
 
   if (cleaned.includes('.') && cleaned.includes(',')) {
@@ -291,14 +298,6 @@ const Dashboard = () => {
     }
   }, [isCompactMobile]);
 
-  const normalizeText = (value) =>
-    (value || '')
-      .toString()
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '');
-
   const enriched = useMemo(
     () =>
       (quotes || []).map((q) => {
@@ -341,14 +340,6 @@ const Dashboard = () => {
     () => (selectedYear ? baseQuotes.filter((q) => q.year === selectedYear) : baseQuotes),
     [baseQuotes, selectedYear],
   );
-
-  const approvalKey = (q) => {
-    const status = normalizeText(q.approvalStatus);
-    if (status.includes('reprov')) return 'reprovado';
-    if (status.includes('aprov')) return 'aprovado';
-    if (status.includes('aguard')) return 'aguardando';
-    return 'aguardando';
-  };
 
   const totalCount = filteredByYear.length;
   const approved = filteredByYear.filter((q) => approvalKey(q) === 'aprovado');
@@ -508,7 +499,7 @@ const Dashboard = () => {
     },
   ];
 
-  const selectedCard = useMemo(() => cards.find((card) => card.id === selectedCardId) || null, [cards, selectedCardId]);
+  const selectedCard = cards.find((card) => card.id === selectedCardId) || null;
 
   const selectedCardDetails = useMemo(() => {
     if (!selectedCard) return null;
@@ -682,24 +673,6 @@ const Dashboard = () => {
         Arrastar
       </div>
     ) : null;
-
-  const renderDataList = (rows, formatter = (value) => value, emptyText = 'Sem dados no filtro atual.') => (
-    <div className="widget-list">
-      {rows.length === 0 ? (
-        <p className="widget-empty">{emptyText}</p>
-      ) : (
-        rows.map((row, idx) => (
-          <div key={`${row.key}-${idx}`} className="widget-list-item">
-            <div className="widget-list-leading">
-              <span className="widget-rank">{idx + 1}</span>
-              <p className="widget-list-title-text">{row.key}</p>
-            </div>
-            <p className="widget-list-value">{formatter(row.value)}</p>
-          </div>
-        ))
-      )}
-    </div>
-  );
 
   const buildSeriesSummary = (rows) => {
     const validRows = rows.filter((row) => Number(row.value) > 0);
@@ -1065,28 +1038,6 @@ const Dashboard = () => {
 
   const cardById = Object.fromEntries(cards.map((card) => [card.id, card]));
   const widgetContentById = new Map(gridWidgets.map((widget) => [widget.id, widget.content]));
-
-  const activeLayout = useMemo(
-    () => ensureBreakpointLayout(layouts?.[activeBreakpoint], activeBreakpoint),
-    [activeBreakpoint, layouts],
-  );
-
-  const staticGridStyle = useMemo(
-    () => ({
-      gridTemplateColumns: `repeat(${DASHBOARD_COLS[activeBreakpoint]}, minmax(0, 1fr))`,
-      gridAutoRows: `${gridDensity.rowHeight}px`,
-      gap: `${gridDensity.gap}px`,
-    }),
-    [activeBreakpoint, gridDensity.gap, gridDensity.rowHeight],
-  );
-
-  const staticGridItems = useMemo(() => {
-    const layoutMap = new Map(activeLayout.map((item) => [item.i, item]));
-    return gridWidgets.map((widget) => ({
-      ...widget,
-      layout: layoutMap.get(widget.id) || sanitizeLayoutItem({ i: widget.id, x: 0, y: 0, w: widget.minW, h: widget.minH }, DASHBOARD_COLS[activeBreakpoint]),
-    }));
-  }, [activeBreakpoint, activeLayout, gridWidgets]);
 
   const selectedCardModal =
     selectedCard && selectedCardDetails && typeof document !== 'undefined'

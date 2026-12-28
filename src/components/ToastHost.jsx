@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
-
-const ToastContext = createContext({ pushToast: () => {} });
+import { ToastContext } from '../hooks/useToast.js';
 
 const iconFor = (type) => {
   if (type === 'success') return <CheckCircle2 className="h-4 w-4 text-emerald-300" />;
@@ -82,5 +81,3 @@ export const ToastProvider = ({ children }) => {
     </ToastContext.Provider>
   );
 };
-
-export const useToast = () => useContext(ToastContext);

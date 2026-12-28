@@ -4,7 +4,7 @@ import { Plus, Pencil, Trash2, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useClients } from '../hooks/useClients.js';
 import ModalPortal from '../components/ModalPortal.jsx';
-import { useToast } from '../components/ToastHost.jsx';
+import { useToast } from '../hooks/useToast.js';
 
 const emptyClient = {
   id: '',

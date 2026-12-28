@@ -3,7 +3,7 @@ import { AlertCircle, Plus } from 'lucide-react';
 import ModalPortal from '../components/ModalPortal.jsx';
 import ProductsTable from '../components/ProductsTable.jsx';
 import { useProducts } from '../hooks/useProducts.js';
-import { useToast } from '../components/ToastHost.jsx';
+import { useToast } from '../hooks/useToast.js';
 import { graphConfig } from '../services/api.js';
 import { suggestServiceReferenceForProduct } from '../utils/quoteImporter.js';
 

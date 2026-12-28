@@ -45,7 +45,6 @@ const Relatorios = () => {
       if (format === 'pdf') {
         for (const quote of quotes) {
           // Mantem a ordem e evita disparos simultaneos de download.
-          // eslint-disable-next-line no-await-in-loop
           await exportQuoteToPDF(quote);
         }
         return;
