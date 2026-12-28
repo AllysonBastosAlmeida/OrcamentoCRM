@@ -3,7 +3,11 @@ export const formatCurrency = (value = 0) =>
 
 export const formatDate = (date) => {
   if (!date) return '--';
-  return new Date(date).toLocaleDateString('pt-BR');
+  // Datas de calendario (validade, pagamento) nao representam meia-noite UTC.
+  const value = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(`${date}T00:00:00`)
+    : new Date(date);
+  return Number.isNaN(value.getTime()) ? '--' : value.toLocaleDateString('pt-BR');
 };
 
 export const statusBadgeClass = (status) => {

@@ -33,7 +33,7 @@ export const selectFinancialQuotes = (quotes, options) => {
 };
 
 // Explicit allowlists keep contacts, user identities and access information out of the audit base.
-const quoteFields = ['id', 'poNumber', 'clientId', 'clientCompany', 'title', 'createdAt', 'approvalStatus', 'status', 'condition', 'subtotal', 'total', 'totalNumber', 'discountValue', 'taxRate', 'category'];
+const quoteFields = ['id', 'poNumber', 'clientId', 'clientCompany', 'title', 'createdAt', 'approvalStatus', 'status', 'condition', 'subtotal', 'total', 'totalNumber', 'discountValue', 'taxRate', 'serviceTaxRate', 'materialMarginRate', 'materialPriceIsCost', 'legacyTotalAdjustment', 'category'];
 const itemFields = ['id', 'sku', 'type', 'name', 'quantity', 'unit', 'price', 'realCost', 'source'];
 const category = (i) => {
   const id = norm(i.id || i.sku);

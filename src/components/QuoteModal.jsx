@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, CircleHelp, Maximize2, Pencil, Plus, RefreshCw, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, CircleHelp, FileSpreadsheet, Maximize2, Pencil, Plus, RefreshCw, Sparkles, Trash2, Users, X } from 'lucide-react';
 import { computeQuoteTotals } from '../services/quotes.js';
 import { getEmployees } from '../services/employees.js';
 import { getResolvedProductServiceReference } from '../services/api.js';
@@ -29,7 +29,10 @@ const defaultQuote = {
   category: '',
   poNumber: '',
   discountValue: 0,
-  taxRate: 6,
+  taxRate: 8,
+  serviceTaxRate: 11,
+  materialMarginRate: 30,
+  materialPriceIsCost: true,
   showItemValues: false,
   items: [],
   notes: '',
@@ -504,6 +507,7 @@ const QuoteModal = ({
   const [itemValuesConfirmOpen, setItemValuesConfirmOpen] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [draftMeta, setDraftMeta] = useState(null);
   const [hideFloatingTotal, setHideFloatingTotal] = useState(false);
   const savingRef = useRef(false);
@@ -548,6 +552,10 @@ const QuoteModal = ({
     return {
       ...defaultQuote,
       ...baseQuote,
+      taxRate: editing ? baseQuote.taxRate ?? 0 : defaultQuote.taxRate,
+      serviceTaxRate: editing ? baseQuote.serviceTaxRate ?? baseQuote.taxRate ?? 0 : defaultQuote.serviceTaxRate,
+      materialMarginRate: editing ? baseQuote.materialMarginRate ?? 0 : defaultQuote.materialMarginRate,
+      materialPriceIsCost: editing ? baseQuote.materialPriceIsCost === true : true,
       id: editing ? baseQuote.id : '',
       poNumber: editing ? baseQuote.poNumber || '' : '',
       createdBy: editing ? baseQuote.createdBy || '' : '',
@@ -760,14 +768,11 @@ const QuoteModal = ({
   }, [clients.length, findClientByValue, isEditing, selectedClientId]);
 
   const totals = useMemo(
-    () => computeQuoteTotals(form.items, form.discountValue, form.taxRate),
-    [form.items, form.discountValue, form.taxRate],
+    () => computeQuoteTotals(form.items, form.discountValue, form.taxRate, form.serviceTaxRate, isEditing ? form.legacyTotalAdjustment : 0, form.materialMarginRate),
+    [form.items, form.discountValue, form.taxRate, form.serviceTaxRate, form.legacyTotalAdjustment, form.materialMarginRate, isEditing],
   );
 
-  const taxValue = useMemo(() => {
-    const rate = Number(form.taxRate || 0) / 100;
-    return (form.items || []).reduce((acc, item) => acc + item.price * item.quantity, 0) * rate;
-  }, [form.items, form.taxRate]);
+  const taxValue = totals.taxValue;
   const shouldShowFloatingTotal = Number(totals.subtotal || 0) > 0;
   const currentFormSnapshot = useMemo(() => draftSnapshot(form), [form]);
   const currentManualFormSnapshot = useMemo(() => manualFormSnapshot(manualForm), [manualForm]);
@@ -828,7 +833,8 @@ const QuoteModal = ({
   const hasInternalContact = Boolean(form.contactName && form.contactName.trim());
   const hasTitle = Boolean(form.title && form.title.trim());
   const hasCategory = Boolean(form.category && form.category.trim());
-  const hasItems = (form.items || []).length > 0 || Number(form.total || 0) > 0;
+  const hasItems = (form.items || []).length > 0
+    || (isEditing && !sourceQuote?.items?.length && Number(form.total || 0) > 0);
   const hasValidUntil = Boolean(form.validUntil);
   const hasDeliveryTime = Number(form.deliveryTime || 0) > 0;
   const hasPaymentTerms = Number(form.paymentTerms || 0) > 0;
@@ -1338,6 +1344,21 @@ const QuoteModal = ({
     closeLaborModal();
   };
 
+  const handleExportExcel = async () => {
+    if (isExportingExcel || isSaving || !form.items.length) return;
+    setIsExportingExcel(true);
+    try {
+      const { exportQuoteDetailsToExcel } = await import('../utils/exporters.js');
+      await exportQuoteDetailsToExcel({ ...form, ...totals, totalNumber: totals.total });
+      pushToast({ type: 'success', title: 'Planilha exportada', message: 'Itens, custos, impostos, margem e dados do orçamento exportados para Excel.' });
+    } catch (error) {
+      console.error('Falha ao exportar a planilha do orçamento', error);
+      pushToast({ type: 'error', title: 'Falha ao exportar', message: 'Não foi possível gerar a planilha. Tente novamente.' });
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   const submit = async () => {
     if (savingRef.current) return;
     if (!canSave) {
@@ -1835,7 +1856,7 @@ const QuoteModal = ({
                 />
               </label>
               <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
-                Imposto (%)
+                Imposto materiais (%)
                 <input
                   type="number"
                   min="0"
@@ -1844,7 +1865,33 @@ const QuoteModal = ({
                   className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs sm:py-2 sm:text-sm text-white outline-none focus:border-primary/60"
                 />
               </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2.5 sm:col-span-3">
+              <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
+                Imposto serviços (%)
+                <input
+                  type="number"
+                  min="0"
+                  value={form.serviceTaxRate}
+                  onChange={(e) => handleChange('serviceTaxRate', Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs sm:py-2 sm:text-sm text-white outline-none focus:border-primary/60"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
+                Margem materiais (%)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.materialMarginRate}
+                  onChange={(e) => handleChange('materialMarginRate', Number(e.target.value))}
+                  className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs sm:py-2 sm:text-sm text-white outline-none focus:border-primary/60"
+                />
+              </label>
+              <p className="text-[11px] text-slate-400 sm:col-span-3">
+                Materiais: custo da coluna E + imposto + margem sobre o valor com imposto.
+                Exemplo: R$ 100,00 com 8% e 30% = R$ 140,40.
+              </p>
+              <div className="flex flex-col gap-2 sm:col-span-3 sm:flex-row sm:items-center sm:gap-3">
+              <label className="flex flex-1 cursor-pointer items-start gap-3 rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={Boolean(form.showItemValues)}
@@ -1866,6 +1913,17 @@ const QuoteModal = ({
                     </span>
                 </span>
               </label>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={isExportingExcel || isSaving || !form.items.length}
+                className="btn-secondary shrink-0 justify-center text-xs sm:text-sm"
+                title={form.items.length ? 'Exportar os itens e dados preenchidos neste orçamento' : 'Adicione itens ao orçamento para exportar'}
+              >
+                {isExportingExcel ? <RefreshCw className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+                {isExportingExcel ? 'Exportando...' : 'Exportar planilha'}
+              </button>
+              </div>
               <label className="block text-xs font-semibold text-slate-300 sm:col-span-3 sm:text-sm">
                 <span className="flex items-center justify-between gap-2">
                   <span>Premissas</span>
@@ -1929,7 +1987,7 @@ const QuoteModal = ({
                 <p className="text-sm font-semibold text-white sm:text-base">Totais do orcamento</p>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-300 sm:text-sm">
-                <span>Total materiais</span>
+                <span>{form.materialPriceIsCost ? 'Custo materiais' : 'Total materiais'}</span>
                 <span>{formatCurrency(materialsTotal)}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-300 sm:text-sm">
@@ -1943,6 +2001,10 @@ const QuoteModal = ({
               <div className="flex items-center justify-between text-xs text-slate-300 sm:text-sm">
                 <span>Impostos</span>
                 <span>{formatCurrency(taxValue)}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-slate-300 sm:text-sm">
+                <span>Margem materiais ({form.materialMarginRate || 0}%)</span>
+                <span>{formatCurrency(totals.marginValue)}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-300 sm:text-sm">
                 <span>Descontos</span>
@@ -2296,7 +2358,7 @@ const QuoteModal = ({
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
                     <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
-                      Valor cobrado (R$)
+                      {manualForm.type === 'materiais' && form.materialPriceIsCost ? 'Custo do material (R$)' : 'Valor cobrado (R$)'}
                       <input
                         value={manualForm.price}
                         onChange={(e) => setManualForm((prev) => ({ ...prev, price: e.target.value }))}
@@ -2451,7 +2513,7 @@ const QuoteModal = ({
             </div>
             <div className="text-right text-[11px] text-slate-400 sm:text-xs">
               <p>Total</p>
-              <p className="text-sm font-semibold text-white sm:text-base">{formatCurrency(form.total ?? totals.total)}</p>
+              <p className="text-sm font-semibold text-white sm:text-base">{formatCurrency(totals.total)}</p>
             </div>
           </div>
           <div className="grid gap-2 sm:gap-3 md:grid-cols-3">
@@ -2532,7 +2594,7 @@ const QuoteModal = ({
 
         <div className={`quote-modal-floating-total pointer-events-none absolute bottom-20 right-3 z-20 transition-all duration-200 sm:bottom-5 sm:right-4 ${hideFloatingTotal || !shouldShowFloatingTotal ? 'translate-y-3 opacity-0' : 'translate-y-0 opacity-100'}`}>
           <div className="quote-total-box min-w-[9rem] rounded-2xl border border-white/10 px-3 py-2 text-right shadow-[0_14px_34px_rgba(2,6,23,0.24)] sm:min-w-[10rem] sm:px-4 sm:py-3">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-300/80">Total</p>
+            <p className="quote-total-label text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300">Total</p>
             <p className="mt-1 text-base font-bold text-white sm:text-lg">{formatCurrency(totals.total)}</p>
           </div>
         </div>

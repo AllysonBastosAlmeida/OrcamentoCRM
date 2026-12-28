@@ -1572,7 +1572,9 @@ const Orcamentos = () => {
                     <p className="text-[11px] uppercase tracking-wide text-slate-400">Premissas aplicadas</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-200">
-                        Materiais: custo = venda / 1,30
+                        {profitabilityQuote.materialPriceIsCost
+                          ? 'Materiais: custo base da coluna E; venda com imposto e margem do orçamento'
+                          : 'Materiais: custo = venda / 1,30'}
                       </span>
                       <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-200">
                         Diária técnica: custo interno de R$ 125,00

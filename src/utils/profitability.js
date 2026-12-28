@@ -54,14 +54,19 @@ export const calculateQuoteProfitability = (quote) => {
 
   const materialItems = items.filter((item) => item?.type === 'materiais');
   const serviceItems = items.filter((item) => item?.type === 'servicos');
+  const usesMaterialCost = quote?.materialPriceIsCost === true;
+  const materialSaleFactor = usesMaterialCost
+    ? (1 + toNumber(quote.taxRate) / 100) * (1 + toNumber(quote.materialMarginRate) / 100)
+    : 1;
 
-  const materialRevenue = roundCurrency(materialItems.reduce((acc, item) => acc + getItemTotal(item), 0));
+  const materialRevenue = roundCurrency(materialItems.reduce((acc, item) => acc + getItemTotal(item) * materialSaleFactor, 0));
   const materialDetails = [];
   const materialCost = roundCurrency(
     materialItems.reduce((acc, item) => {
-      const itemTotal = getItemTotal(item);
+      const baseTotal = getItemTotal(item);
+      const itemTotal = roundCurrency(baseTotal * materialSaleFactor);
       const explicitCost = getItemRealCost(item);
-      const realCost = explicitCost !== null ? explicitCost : roundCurrency(itemTotal / MATERIAL_MARKUP_FACTOR);
+      const realCost = explicitCost !== null ? explicitCost : usesMaterialCost ? baseTotal : roundCurrency(itemTotal / MATERIAL_MARKUP_FACTOR);
       materialDetails.push({
         id: item?.id || crypto.randomUUID(),
         name: getDisplayName(item),
@@ -69,7 +74,7 @@ export const calculateQuoteProfitability = (quote) => {
         billed: itemTotal,
         realCost,
         difference: roundCurrency(itemTotal - realCost),
-        note: explicitCost !== null ? 'Valor real informado manualmente' : 'Custo calculado pela regra venda / 1,30',
+        note: explicitCost !== null ? 'Valor real informado manualmente' : usesMaterialCost ? 'Custo base do material (coluna E da QQP)' : 'Custo calculado pela regra venda / 1,30',
       });
       return acc + realCost;
     }, 0),

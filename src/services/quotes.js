@@ -8,6 +8,8 @@ import {
 } from './quoteSheet.js';
 import { getCurrentUser } from '../utils/userSession.js';
 import { appendAuditEntry } from '../utils/audit.js';
+import { computeQuoteTotals as computeTotals } from '../utils/quoteTotals.js';
+import { migrateQuoteTaxes, QUOTE_TAX_POLICY_VERSION } from '../utils/quoteTaxMigration.js';
 
 const STORAGE_KEY = 'crm-orcamentos:quotes';
 const LEGACY_DEMO_QUOTE_IDS = new Set(['orc-001', 'orc-002', 'orc-003']);
@@ -36,15 +38,9 @@ const persist = (quotes) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
 };
 
-const computeTotals = (items = [], discountValue = 0, taxRate = 0) => {
-  const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const totalBeforeTax = subtotal - Number(discountValue || 0);
-  const total = totalBeforeTax * (1 + Number(taxRate || 0) / 100);
-  return { subtotal, total };
-};
-
 const withComputedTotals = (quote) => {
-  const { subtotal, total } = computeTotals(quote?.items, quote?.discountValue, quote?.taxRate);
+  if (!quote?.items?.length && quote?.total != null && quote?.legacyTotalAdjustment != null) return quote;
+  const { subtotal, total } = computeTotals(quote?.items, quote?.discountValue, quote?.taxRate, quote?.serviceTaxRate, quote?.legacyTotalAdjustment, quote?.materialMarginRate);
   return {
     ...quote,
     subtotal,
@@ -129,7 +125,21 @@ export const getQuotes = () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const storedQuotes = JSON.parse(stored);
-      quotesCache = removeLegacyDemoQuotes(storedQuotes);
+      let backup = [];
+      try {
+        const parsedBackup = JSON.parse(localStorage.getItem(`${STORAGE_KEY}:before-tax-migration-2026-11-13`) || '[]');
+        if (Array.isArray(parsedBackup)) backup = parsedBackup.filter(entry => entry && typeof entry === 'object');
+      } catch (error) {
+        console.warn('Backup de impostos invalido; mantendo os orcamentos atuais.', error);
+      }
+      quotesCache = removeLegacyDemoQuotes(storedQuotes).map((quote) => migrateQuoteTaxes(quote,
+        backup.find((entry) => entry.id === quote.id || (quote.poNumber && String(entry.poNumber) === String(quote.poNumber)))));
+      if (quotesCache.some((quote, index) => quote !== storedQuotes[index])) {
+        if (!localStorage.getItem(`${STORAGE_KEY}:before-tax-migration-2026-11-13`)) {
+          localStorage.setItem(`${STORAGE_KEY}:before-tax-migration-2026-11-13`, stored);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(quotesCache));
+      }
       if (quotesCache.length !== (Array.isArray(storedQuotes) ? storedQuotes.length : 0)) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(quotesCache));
       }
@@ -148,6 +158,12 @@ export const createQuote = async (payload) => {
   const now = new Date().toISOString();
   const quote = withComputedTotals({
     ...payload,
+    taxRate: payload.taxRate ?? 8,
+    serviceTaxRate: payload.serviceTaxRate ?? 11,
+    materialMarginRate: payload.materialMarginRate ?? 30,
+    materialPriceIsCost: true,
+    legacyTotalAdjustment: 0,
+    taxPolicyVersion: QUOTE_TAX_POLICY_VERSION,
     id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
@@ -386,6 +402,12 @@ export const duplicateQuote = (id) => {
 
   const clone = withComputedTotals({
     ...original,
+    taxPolicyVersion: QUOTE_TAX_POLICY_VERSION,
+    taxRate: 8,
+    serviceTaxRate: 11,
+    materialMarginRate: 30,
+    materialPriceIsCost: true,
+    legacyTotalAdjustment: 0,
     id: crypto.randomUUID(),
     title: `${original.title} (cópia)`,
     status: 'Rascunho',

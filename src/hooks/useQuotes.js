@@ -1,5 +1,7 @@
 import { useClients } from './useClients.js';
 import { resolveQuoteClients } from '../utils/quoteClients.js';
+import { migrateQuoteTaxes, preserveLegacyQuoteTotal } from '../utils/quoteTaxMigration.js';
+import { replaceUpdatedQuote } from '../utils/quoteUpdates.js';
 import { useEffect, useMemo, useState } from 'react';
 import { createQuote, deleteQuote, duplicateQuote, getQuotes, updateQuote, updateQuoteApproval, updateQuoteCondition } from '../services/quotes.js';
 import { fetchQuoteHistory, hasQuoteSheetConfig } from '../services/quoteSheet.js';
@@ -74,6 +76,7 @@ export const useQuotes = () => {
       total: remote?.total ?? local?.total,
       subtotal: remote?.subtotal ?? local?.subtotal,
       totalNumber: remote?.total ?? local?.total ?? remote?.totalNumber ?? local?.totalNumber,
+      legacyTotalAdjustment: remote?.legacyTotalAdjustment ?? local?.legacyTotalAdjustment,
       createdAt: remote?.createdAt || local?.createdAt,
       validUntil: remote?.validUntil || local?.validUntil,
       items: preferNonEmpty(local?.items, remote?.items) || [],
@@ -98,6 +101,9 @@ export const useQuotes = () => {
       paymentTerms: preferNonEmpty(local?.paymentTerms, remote?.paymentTerms) || '',
       discountValue: local?.discountValue ?? remote?.discountValue ?? 0,
       taxRate: local?.taxRate ?? remote?.taxRate ?? 0,
+      serviceTaxRate: local?.serviceTaxRate ?? remote?.serviceTaxRate ?? local?.taxRate ?? remote?.taxRate ?? 0,
+      materialMarginRate: local?.materialMarginRate ?? remote?.materialMarginRate ?? 0,
+      materialPriceIsCost: local?.materialPriceIsCost ?? remote?.materialPriceIsCost ?? false,
     };
   };
 
@@ -123,7 +129,7 @@ export const useQuotes = () => {
           const totalNumber = toNumber(details.total ?? details.totalNumber ?? details.subtotal ?? h.totalNumber ?? h.total);
           const approvalStatus = sheetApproval || details.approvalStatus || '';
           const condition = h.condition || details.condition || '';
-          return {
+          return migrateQuoteTaxes({
             id: details.id || `po-${h.poNumber || idx}-${h.clientName || ''}`,
             poNumber: details.poNumber || h.poNumber,
             financialMetadata: h.financialMetadata,
@@ -158,10 +164,15 @@ export const useQuotes = () => {
             paymentTerms: details.paymentTerms || '',
             discountValue: details.discountValue ?? 0,
             taxRate: details.taxRate ?? 0,
+            taxPolicyVersion: details.taxPolicyVersion,
+            legacyTotalAdjustment: details.legacyTotalAdjustment,
+            serviceTaxRate: details.serviceTaxRate ?? details.taxRate ?? 0,
+            materialMarginRate: details.materialMarginRate ?? 0,
+            materialPriceIsCost: details.materialPriceIsCost === true,
             scope: details.scope || '',
             source: details.source || 'sheet',
             totalRaw: details.totalRaw || h.total || '',
-          };
+          });
         });
         // Mescla mantendo locais criados (prioridade local)
         const byKey = new Map();
@@ -179,6 +190,7 @@ export const useQuotes = () => {
       }
     }
 
+    merged = merged.map((quote) => preserveLegacyQuoteTotal(migrateQuoteTaxes(quote)));
     setQuotes(merged);
     return merged;
   };
@@ -197,19 +209,19 @@ export const useQuotes = () => {
     const baseQuote = typeof quoteOrId === 'object' && quoteOrId ? quoteOrId : null;
     const id = baseQuote ? baseQuote.id : quoteOrId;
     const updated = await updateQuote(id, updates, baseQuote);
-    setQuotes(getQuotes());
+    setQuotes(prev => replaceUpdatedQuote(prev, updated));
     return updated;
   };
 
   const editApproval = async (quoteOrId, approvalStatus) => {
     const updated = await updateQuoteApproval(quoteOrId, approvalStatus);
-    setQuotes(getQuotes());
+    setQuotes(prev => replaceUpdatedQuote(prev, updated));
     return updated;
   };
 
   const editCondition = async (quoteOrId, condition) => {
     const updated = await updateQuoteCondition(quoteOrId, condition);
-    setQuotes(getQuotes());
+    setQuotes(prev => replaceUpdatedQuote(prev, updated));
     return updated;
   };
 

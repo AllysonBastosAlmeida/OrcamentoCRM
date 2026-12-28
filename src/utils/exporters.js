@@ -1,4 +1,5 @@
 import { getQuotePresentationItems } from './quotePresentation.js';
+import { computeQuoteTotals } from './quoteTotals.js';
 import { formatCurrency, formatDate } from './formatters.js';
 
 let xlsxPromise;
@@ -98,84 +99,20 @@ export const exportQuotesToExcel = async (quotes) => {
 };
 
 export const exportQuoteDetailsToExcel = async (quote) => {
-  const XLSX = await loadXlsx();
-  const items = Array.isArray(quote?.items) ? quote.items : [];
-  const itemRows = items.map((item) => {
-    const quantity = toNumber(item.quantity);
-    const unitValue = toNumber(item.price);
-    return {
-      Descrição: item.name || '',
-      Tipo: item.type === 'materiais' ? 'Material' : item.type === 'servicos' ? 'Serviço' : item.type || 'Item',
-      Categoria: item.category || '',
-      SKU: item.sku || '',
-      Unidade: item.unit || '',
-      Quantidade: quantity,
-      'Valor unitário': unitValue,
-      'Valor total': quantity * unitValue,
-    };
-  });
-
-  const subtotal = items.length
-    ? itemRows.reduce((total, item) => total + item['Valor total'], 0)
-    : toNumber(quote?.subtotal ?? quote?.total);
-  const discount = toNumber(quote?.discountValue);
-  const taxRate = toNumber(quote?.taxRate);
-  const total = toNumber(quote?.total) || (subtotal - discount) * (1 + taxRate / 100);
-  const summaryRows = [
-    { Campo: 'PO', Valor: quote?.poNumber || '' },
-    { Campo: 'Projeto', Valor: quote?.title || '' },
-    { Campo: 'Cliente', Valor: quote?.clientCompany || quote?.clientName || '' },
-    { Campo: 'Contato', Valor: quote?.clientName || '' },
-    { Campo: 'E-mail', Valor: quote?.clientEmail || '' },
-    { Campo: 'Status', Valor: quote?.status || '' },
-    { Campo: 'Validade', Valor: formatDate(quote?.validUntil) },
-    { Campo: 'Subtotal', Valor: subtotal },
-    { Campo: 'Desconto', Valor: discount },
-    { Campo: 'Imposto (%)', Valor: taxRate },
-    { Campo: 'Total', Valor: total },
-    { Campo: 'Escopo', Valor: quote?.scope || '' },
-    { Campo: 'Premissas', Valor: quote?.notes || '' },
-  ];
-
-  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
-  const itemsSheet = XLSX.utils.json_to_sheet(itemRows.length ? itemRows : [{ Descrição: 'Nenhum item cadastrado' }]);
-  summarySheet['!cols'] = [{ wch: 18 }, { wch: 70 }];
-  itemsSheet['!cols'] = [
-    { wch: 48 },
-    { wch: 14 },
-    { wch: 24 },
-    { wch: 18 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 16 },
-    { wch: 16 },
-  ];
-
-  itemRows.forEach((_, index) => {
-    const excelRow = index + 2;
-    ['G', 'H'].forEach((column) => {
-      const cell = itemsSheet[`${column}${excelRow}`];
-      if (cell) cell.z = 'R$ #,##0.00';
-    });
-  });
-  [9, 10, 12].forEach((excelRow) => {
-    const cell = summarySheet[`B${excelRow}`];
-    if (cell) cell.z = 'R$ #,##0.00';
-  });
-
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Resumo');
-  XLSX.utils.book_append_sheet(workbook, itemsSheet, 'Materiais e Serviços');
-  const workbookData = XLSX.write(workbook, { bookType: 'xlsx', type: 'array', cellStyles: true });
+  const { buildQuoteDetailsWorkbook } = await import('./quoteWorkbook.js');
+  const workbook = buildQuoteDetailsWorkbook(quote);
+  const workbookData = await workbook.xlsx.writeBuffer();
   const blob = new Blob([workbookData], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const safeName = (quote?.title || quote?.clientCompany || 'Orcamento')
-    .toString()
+  const safeName = (value, fallback) => String(value || '')
     .trim()
     .replace(/[<>:"/\\|?*]/g, '')
-    .replace(/\s+/g, ' ');
-  downloadBlob(blob, `${safeName || 'Orcamento'} - detalhes.xlsx`);
+    .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/, '') || fallback;
+  const clientName = safeName(quote?.clientCompany || quote?.clientName, 'Cliente');
+  const projectName = safeName(quote?.title, 'Orcamento');
+  downloadBlob(blob, `${clientName} - ${projectName}.xlsx`);
 };
 
 export const exportQuoteToPDF = async (quote, options = {}) => {
@@ -234,9 +171,10 @@ export const exportQuoteToPDF = async (quote, options = {}) => {
   const subtotal = hasItems ? materialsTotal + servicesTotal : toNumber(quote.subtotal ?? quote.total ?? 0);
   const taxRate = toNumber(quote.taxRate || 0);
   const discount = toNumber(quote.discountValue || 0);
-  const taxValue = (subtotal - discount) * (taxRate / 100);
-  const computedTotal = (subtotal - discount) * (1 + taxRate / 100);
-  const grandTotal = hasItems ? computedTotal : toNumber(quote.total ?? 0) || computedTotal;
+  const totals = computeQuoteTotals(quote.items || [], discount, taxRate, quote.serviceTaxRate, quote.legacyTotalAdjustment, quote.materialMarginRate);
+  const taxValue = hasItems ? totals.taxValue : (subtotal - discount) * (taxRate / 100);
+  const computedTotal = hasItems ? totals.total : subtotal - discount + taxValue;
+  const grandTotal = quote.total != null ? toNumber(quote.total) : computedTotal;
   const showItemValues = quote.showItemValues === true;
 
   doc.setFillColor(...palette.primary);
@@ -329,6 +267,9 @@ export const exportQuoteToPDF = async (quote, options = {}) => {
   ];
   if (discount > 0) {
     summaryEntries.push({ label: 'Desconto', value: formatCurrency(discount), color: [17, 24, 39] });
+  }
+  if (toNumber(quote.materialMarginRate) !== 0) {
+    summaryEntries.push({ label: `Margem materiais (${toNumber(quote.materialMarginRate)}%)`, value: formatCurrency(totals.marginValue), color: [17, 24, 39] });
   }
   summaryEntries.push({ label: 'Total Geral', value: formatCurrency(grandTotal), color: palette.accent });
 

@@ -1,4 +1,5 @@
 import { financialAnalysis, sourceDate, financialNumber as num, canonicalNumber, normalizeFinancialText as norm, quoteKey } from './financialExtraction.js';
+import { computeQuoteTotals } from './quoteTotals.js';
 
 const money = (v) => v == null ? null : Number(Number(v).toFixed(2));
 const sum = (values) => money(values.reduce((s, v) => s + (num(v) || 0), 0));
@@ -101,11 +102,18 @@ export function completeFinancialWorkbook(book, quotes, selected, options) {
     });
     const totals = q.recovery?.totals;
     const base = totals ? totals.Material.value + totals['Mão de Obra'].value : q.financialSummary?.subtotal ?? (num(q.subtotal) != null ? num(q.subtotal) - (num(q.discountValue) || 0) : null);
-    const commercial = totals ? totals.Imposto.value : q.financialSummary?.commercialTax ?? (base != null && num(q.taxRate) != null ? money(base * num(q.taxRate) / 100) : null);
+    const commercial = totals ? totals.Imposto.value : q.financialSummary?.commercialTax ?? (
+      (q.serviceTaxRate != null || q.materialMarginRate != null) && q.items?.length
+        ? (() => {
+          const calculated = computeQuoteTotals(q.items, q.discountValue, q.taxRate, q.serviceTaxRate, 0, q.materialMarginRate);
+          return money(calculated.taxValue + calculated.marginValue);
+        })()
+        : base != null && num(q.taxRate) != null ? money(base * num(q.taxRate) / 100) : null
+    );
     if (a.actualTaxCost != null) expenses.addRow([q.id,q.poNumber,'Custo estimado','Premissa da rentabilidade; sem comprovação de pagamento',a.revenue,0.02,a.actualTaxCost,null,'imposto',null,'Integra custo uma única vez','calculateQuoteProfitability']);
     if (commercial != null) expenses.addRow([q.id,q.poNumber,'Acréscimo comercial','Já embutido na venda',base,base ? commercial / base : null,null,null,'composição da venda',money(commercial),'Não somar aos custos',q.recovery?.source || q.financialSummary?.source || 'subtotal/discountValue/taxRate']);
     const itemSum = sum(a.items.filter((i) => num(i.price) != null).map((i) => num(i.price) * num(i.quantity)));
-    const expected = a.items.length && commercial != null ? money(itemSum - (num(q.discountValue) || 0) + commercial) : null;
+    const expected = a.items.length && commercial != null ? money(itemSum - (num(q.discountValue) || 0) + commercial + (num(q.legacyTotalAdjustment) || 0)) : null;
     const diff = expected == null ? null : money(a.revenue - expected);
     if (diff != null && Math.abs(diff) > 0.01) issue(q, 'Composição versus venda', `Venda ${a.revenue}; itens/desconto/acréscimo ${expected}; diferença ${diff}. Sem ajuste da fonte.`);
     reconciliation.addRow([q.id,q.poNumber,q.clientCompany,a.revenue,totals?.Material.value ?? q.financialSummary?.materialRevenue ?? a.materialRevenue,totals?.['Mão de Obra'].value ?? q.financialSummary?.serviceRevenue ?? a.serviceRevenue,a.materialCost,a.ready ? money(components.tech) : null,a.ready ? money(components.techSale) : null,a.ready ? components.techQty : null,a.ready ? money(components.other) : null,a.ready ? money(components.partner) : null,a.ready ? money(components.rest) : null,a.serviceCost,a.actualTaxCost,a.estimatedCost,a.estimatedProfit,a.complete ? a.estimatedMarginPct / 100 : null,money(commercial),expected,diff,a.quality,missing.join('; '),q.recovery?.source || q.financialSummary?.source || 'quote.items']);

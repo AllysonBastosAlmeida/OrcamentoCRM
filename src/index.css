@@ -5852,6 +5852,12 @@ body.professional-theme {
 .professional-theme .quote-modal-header { background: linear-gradient(135deg,#f8fbfa,#ffffff) !important; }
 .professional-theme .quote-modal-totalbar { border-top-color: #dbe4e3 !important; box-shadow: 0 -10px 28px rgba(27,48,52,.07) !important; }
 .professional-theme .quote-total-box { border-color: #b9d5d1 !important; background: linear-gradient(145deg,#e8f4f1,#f5faf8) !important; }
+.professional-theme .quote-total-box .quote-total-label { color: #365c58 !important; }
+.professional-theme .quote-selected-panel {
+  border-color: #b9cde5 !important;
+  background: #edf3fc !important;
+  box-shadow: 0 8px 24px rgba(39, 73, 119, .08) !important;
+}
 .professional-theme .quote-po-badge { border-color: #c7d7d5 !important; background: #edf5f3 !important; color: #183b3d !important; box-shadow: none !important; }
 .professional-theme .quote-section-shell-active { border-color: #89bdb7 !important; box-shadow: 0 0 0 2px rgba(22,124,118,.1), 0 12px 28px rgba(27,48,52,.06) !important; }
 .professional-theme .quote-highlight-box-required { border-color: #dc8b6e !important; background: #fff4ef !important; }

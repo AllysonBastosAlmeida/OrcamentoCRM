@@ -3,9 +3,31 @@ import { test } from 'node:test';
 import XLSX from 'xlsx';
 import { buildFinancialWorkbook, selectFinancialQuotes } from '../src/utils/financialReport.js';
 import { extractFinancialQuotes, linkFinancialInvoices, recoverFinancialDetails, sourceDate } from '../src/utils/financialExtraction.js';
+import { calculateQuoteProfitability } from '../src/utils/profitability.js';
 
 const options = { start:'2026-01-01', end:'2026-12-31', cutoff:'2026-10-16', client:'Yara' };
 const sample = { id:'fixture-quote', poNumber:'206', clientCompany:'Yara CUB1', createdAt:'2026-02-01', approvalStatus:'Aprovado', subtotal:6020, taxRate:0, total:6020, items:[{id:'diaria-tecnico',name:'Diária',type:'servicos',quantity:28,price:215,unit:'dia'}] };
+
+test('new material pricing uses QQP cost and sequential tax/markup in profitability', () => {
+  const quote = { materialPriceIsCost: true, taxRate: 8, materialMarginRate: 30, total: 140.4,
+    items: [{ id: 'm1', type: 'materiais', name: 'Material', price: 100, quantity: 1 }] };
+  const result = calculateQuoteProfitability(quote);
+  assert.equal(result.materialCost, 100);
+  assert.equal(result.materialRevenue, 140.4);
+  assert.equal(calculateQuoteProfitability({ ...quote, materialMarginRate: 0, total: 108 }).materialCost, 100);
+  assert.equal(calculateQuoteProfitability({ ...quote, materialPriceIsCost: false }).materialCost, 76.92);
+});
+
+test('financial reconciliation includes the editable material margin without a false price difference', async () => {
+  const q = { ...sample, subtotal: 100, total: 140.4, taxRate: 8, serviceTaxRate: 11,
+    materialMarginRate: 30, materialPriceIsCost: true,
+    items: [{ id: 'm1', type: 'materiais', name: 'Material', price: 100, quantity: 1 }] };
+  const { book } = await buildFinancialWorkbook([q], options);
+  const row = book.getWorksheet('Conciliação').getRow(2);
+  assert.equal(row.getCell(19).value, 40.4);
+  assert.equal(row.getCell(20).value, 140.4);
+  assert.equal(row.getCell(21).value, 0);
+});
 
 test('date parser rejects invalid dates and accepts Excel serials', () => {
   assert.equal(sourceDate('2026-02-30'),null);
