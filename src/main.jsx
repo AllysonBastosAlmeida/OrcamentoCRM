@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { MsalProvider } from '@azure/msal-react';
 import App from './App.jsx';
 import './index.css';
+import './palettes.css';
 import { msalInstance } from './auth';
 
 const basename = (import.meta.env.VITE_ROUTER_BASENAME || '/OrcamentoCRM').replace(/\/$/, '');

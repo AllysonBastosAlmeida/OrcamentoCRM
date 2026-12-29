@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import PageTools from '../components/PageTools.jsx';
+import { useEffect, useMemo, useState } from 'react';
 import { Copy, Eraser, ExternalLink, Filter, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
@@ -722,7 +723,7 @@ const Orcamentos = () => {
       }
       modalClose();
     } catch (error) {
-      console.error('Falha ao salvar or?amento', error);
+      console.error('Falha ao salvar orçamento', error);
       pushToast({
         title: 'Falha ao salvar orcamento',
         message: 'Revise os dados e tente novamente em alguns instantes.',
@@ -749,7 +750,7 @@ const Orcamentos = () => {
           type: 'success',
         });
       } catch (error) {
-        console.error('Falha ao excluir or?amento', error);
+        console.error('Falha ao excluir orçamento', error);
         pushToast({
           title: 'Falha ao excluir orcamento',
           message: 'Nao foi possivel excluir o registro agora.',
@@ -934,6 +935,7 @@ const Orcamentos = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <PageTools group="actions quote-actions">
       <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-xs uppercase tracking-wide text-slate-400 sm:text-sm">Gestão</p>
@@ -944,9 +946,9 @@ const Orcamentos = () => {
         </div>
         <div className="flex flex-col items-start gap-2 lg:items-end">
         <div className="flex flex-wrap gap-2">
-            <button className="btn-secondary" onClick={handleReloadAll} disabled={loadingCatalog || reloadingQuotes} title="Sincronizar clientes, catálogo e orçamentos" aria-label="Sincronizar dados">
+            <button className="btn-secondary sync-quotes" onClick={handleReloadAll} disabled={loadingCatalog || reloadingQuotes} title="Sincronizar clientes, catálogo e orçamentos" aria-label="Sincronizar dados">
               <RefreshCw className={`h-4 w-4 ${loadingCatalog || reloadingQuotes ? 'animate-spin' : ''}`} />
-              Sincronizar dados
+              <span>Sincronizar dados</span>
             </button>
             <button
               className="btn-primary"
@@ -958,11 +960,11 @@ const Orcamentos = () => {
           </div>
           <div className="text-[11px] text-slate-400 sm:text-xs">
             {syncInfo.status === 'loading' && 'Atualizando planilha...'}
-            {syncInfo.status === 'local' && 'Sem sincronizacao com planilha configurada.'}
+            {syncInfo.status === 'local' && 'Sem sincronização com planilha configurada.'}
             {syncInfo.status !== 'local' && syncInfo.status !== 'loading' && (
               <>
-                Ultima sincronizacao:{' '}
-                {syncInfo.lastSync ? new Date(syncInfo.lastSync).toLocaleString('pt-BR') : 'Nao sincronizado'}
+                Última sincronização:{' '}
+                {syncInfo.lastSync ? new Date(syncInfo.lastSync).toLocaleString('pt-BR') : 'Não sincronizado'}
               </>
             )}
           </div>
@@ -970,7 +972,9 @@ const Orcamentos = () => {
           {catalogError && <div className="text-[11px] text-rose-300 sm:text-xs">{catalogError}</div>}
         </div>
       </div>
+      </PageTools>
 
+      <PageTools group="quote-filters">
       <div className="card flex flex-col gap-2 p-2 sm:gap-2 sm:p-3">
         <div className="flex flex-wrap items-center gap-2 md:hidden">
           <button
@@ -984,11 +988,11 @@ const Orcamentos = () => {
         </div>
 
         <div className={`${showFilters ? 'block' : 'hidden'} w-full md:block`}>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-2 md:mt-0">
+          <div className="quote-filter-row mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-2 md:mt-0">
             <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2 py-1 sm:px-2.5 sm:py-1.5">
-              <span className="text-[10px] uppercase tracking-wide text-slate-400 sm:text-[11px]">Aprovacao</span>
+              <span className="text-[10px] uppercase tracking-wide text-slate-400 sm:text-[11px]">Aprovação</span>
               <select
-                value={approvalFilter}
+                aria-label="Aprovação" value={approvalFilter}
                 onChange={(e) => setApprovalFilter(e.target.value)}
                 className="bg-transparent text-xs text-white outline-none sm:text-[11px]"
               >
@@ -1002,7 +1006,7 @@ const Orcamentos = () => {
             <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2 py-1 sm:px-2.5 sm:py-1.5">
               <span className="text-[10px] uppercase tracking-wide text-slate-400 sm:text-[11px]">Cliente</span>
               <select
-                value={clientFilter}
+                aria-label="Cliente" value={clientFilter}
                 onChange={(e) => setClientFilter(e.target.value)}
                 className="bg-transparent text-xs text-white outline-none sm:text-[11px]"
               >
@@ -1014,7 +1018,7 @@ const Orcamentos = () => {
                 ))}
               </select>
             </div>
-            <div className="flex w-full min-w-[20rem] flex-1 items-center gap-2">
+            <div className="quote-search-actions flex w-full min-w-[20rem] flex-1 items-center gap-2">
               <div className="min-w-[9rem] flex-1">
                 <input
                   placeholder="Buscar por PO, empresa, contato..."
@@ -1062,6 +1066,7 @@ const Orcamentos = () => {
           </div>
         </div>
       </div>
+      </PageTools>
       {filteredQuotes.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 p-5 text-center sm:p-8">
           <p className="text-xs text-slate-300 sm:text-sm">Nenhum orçamento encontrado com esses filtros.</p>
@@ -1582,7 +1587,7 @@ const Orcamentos = () => {
                         Servicos cadastrados: entram como lucro integral
                       </span>
                       <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-200">
-                        Serviço manual sem "Valor Real": custo zero até ser preenchido
+                        Serviço manual sem custo informado é calculado com custo zero.
                       </span>
                       <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-slate-200">
                         Imposto real: 2,00% sobre o valor final

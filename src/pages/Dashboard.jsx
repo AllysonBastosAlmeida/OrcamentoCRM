@@ -1,3 +1,4 @@
+import PageTools from '../components/PageTools.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Suspense, lazy } from 'react';
@@ -1204,6 +1205,7 @@ const Dashboard = () => {
         <span className="dashboard-showcase-beam" />
       </div>
 
+      <PageTools group="overview">
       <div className="dashboard-hero">
         <div className="dashboard-hero-heading min-w-0">
           <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Visao geral</p>
@@ -1258,9 +1260,9 @@ const Dashboard = () => {
                   Resetar layout
                 </button>
               )}
-              <button className="toolbar-btn-primary" onClick={() => navigate('/orcamentos')}>
+              <button className="toolbar-btn-primary" onClick={() => navigate('/orcamentos?new=1')}>
                 <Plus className="h-4 w-4" />
-                Novo orcamento
+                Novo orçamento
               </button>
               <button
                 type="button"
@@ -1281,9 +1283,9 @@ const Dashboard = () => {
                     Salvar layout
                   </button>
                 ) : (
-                  <button className="toolbar-btn-primary" onClick={() => navigate('/orcamentos')}>
+                  <button className="toolbar-btn-primary" onClick={() => navigate('/orcamentos?new=1')}>
                     <Plus className="h-4 w-4" />
-                    Novo orcamento
+                    Novo orçamento
                   </button>
                 )}
                 <button className="toolbar-btn dashboard-mobile-icon-btn" onClick={handleReload} title="Recarregar planilha" aria-label="Recarregar planilha">
@@ -1310,11 +1312,11 @@ const Dashboard = () => {
             )}
             <div className="text-[11px] text-slate-400">
               {syncInfo.status === 'loading' && 'Atualizando planilha...'}
-              {syncInfo.status === 'local' && 'Sem sincronizacao com planilha configurada.'}
+              {syncInfo.status === 'local' && 'Sem sincronização com planilha configurada.'}
               {syncInfo.status !== 'local' && syncInfo.status !== 'loading' && (
                 <>
-                  Ultima sincronizacao:{' '}
-                  {syncInfo.lastSync ? new Date(syncInfo.lastSync).toLocaleString('pt-BR') : 'Nao sincronizado'}
+                  Última sincronização:{' '}
+                  {syncInfo.lastSync ? new Date(syncInfo.lastSync).toLocaleString('pt-BR') : 'Não sincronizado'}
                 </>
               )}
             </div>
@@ -1322,6 +1324,7 @@ const Dashboard = () => {
           {syncInfo.error && <div className="text-[11px] text-rose-300">{syncInfo.error}</div>}
         </div>
       </div>
+      </PageTools>
 
       {showSheets && (
         <div className="card dashboard-linked-sheets border border-white/10 bg-white/5 p-3 text-xs text-slate-300 sm:p-4">

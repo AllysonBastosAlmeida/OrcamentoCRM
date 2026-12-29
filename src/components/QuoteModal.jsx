@@ -1187,11 +1187,11 @@ const QuoteModal = ({
       return;
     }
     if (!price || price <= 0) {
-      setManualError('Informe um valor valido.');
+      setManualError('Informe quanto você cobra do cliente por unidade. O preço deve ser maior que zero.');
       return;
     }
     if (manualForm.realCost !== '' && (realCost === null || realCost < 0)) {
-      setManualError('Informe um valor real valido.');
+      setManualError('Informe quanto você paga por unidade. O custo não pode ser negativo.');
       return;
     }
     const originalItem = editingItemKey
@@ -1468,6 +1468,7 @@ const QuoteModal = ({
               </button>
               <button
                 type="button"
+                aria-label="Fechar orçamento"
                 onClick={requestClose}
                 disabled={isSaving}
                 className="quote-action-chip rounded-xl border border-white/10 bg-white/5 p-1.5 text-slate-200 transition hover:border-primary/40 hover:bg-white/10 hover:text-white"
@@ -1502,7 +1503,7 @@ const QuoteModal = ({
           </div>
         ) : null}
 
-        <div className="mb-3 flex flex-wrap gap-2 sm:mb-4">
+        <div className="quote-steps mb-3 flex flex-wrap gap-2 sm:mb-4">
           {steps.map((step, idx) => {
             const isActive = step.key === activeStep;
             return (
@@ -2023,9 +2024,10 @@ const QuoteModal = ({
             className={`${getSectionShellClass(activeStep === 'itens')} space-y-3`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white sm:text-sm">
+              <div className="quote-catalog-tabs flex items-center gap-2 text-xs font-semibold text-white sm:text-sm">
                 <button
                   type="button"
+                  aria-pressed={activeTab === 'materiais'}
                   className={getTabButtonClass(activeTab === 'materiais')}
                   onClick={() => setActiveTab('materiais')}
                 >
@@ -2033,13 +2035,15 @@ const QuoteModal = ({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activeTab === 'servicos'}
                   className={getTabButtonClass(activeTab === 'servicos')}
                   onClick={() => setActiveTab('servicos')}
                 >
-                  Servicos ({services.length})
+                  Serviços ({services.length})
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activeTab === 'manual'}
                   className={getTabButtonClass(activeTab === 'manual')}
                   onClick={() => setActiveTab('manual')}
                 >
@@ -2047,6 +2051,7 @@ const QuoteModal = ({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activeTab === 'lista-ia'}
                   className={getTabButtonClass(activeTab === 'lista-ia')}
                   onClick={() => setActiveTab('lista-ia')}
                 >
@@ -2058,7 +2063,8 @@ const QuoteModal = ({
                   <>
                     <div className="relative w-full sm:w-56">
                       <input
-                        placeholder="Buscar por nome, SKU ou categoria"
+                        aria-label="Buscar por nome, SKU ou categoria"
+                        placeholder="Nome, SKU ou categoria"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-1 pr-9 text-xs text-white outline-none focus:border-primary/50 sm:py-1.5 sm:text-sm"
@@ -2358,22 +2364,30 @@ const QuoteModal = ({
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
                     <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
-                      {manualForm.type === 'materiais' && form.materialPriceIsCost ? 'Custo do material (R$)' : 'Valor cobrado (R$)'}
+                      Quanto você paga (R$)
+                      <input
+                        value={manualForm.realCost}
+                        onChange={(e) => setManualForm((prev) => ({ ...prev, realCost: e.target.value }))}
+                        className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/60 sm:py-2 sm:text-sm"
+                        placeholder="Opcional"
+                      />
+                      <span className="mt-1 block text-xs font-normal text-slate-400">
+                        Seu custo por unidade, usado para calcular o lucro.
+                      </span>
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
+                      Quanto você cobra do cliente (R$)
                       <input
                         value={manualForm.price}
                         onChange={(e) => setManualForm((prev) => ({ ...prev, price: e.target.value }))}
                         className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/60 sm:py-2 sm:text-sm"
                         placeholder="Ex: 120,50"
                       />
-                    </label>
-                    <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
-                      Valor real (R$)
-                      <input
-                        value={manualForm.realCost}
-                        onChange={(e) => setManualForm((prev) => ({ ...prev, realCost: e.target.value }))}
-                        className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/60 sm:py-2 sm:text-sm"
-                        placeholder="Opcional para margem"
-                      />
+                      <span className="mt-1 block text-xs font-normal text-slate-400">
+                        {manualForm.type === 'materiais'
+                          ? 'Preço por unidade antes de impostos, margem e descontos.'
+                          : 'Preço por unidade antes de impostos e descontos.'}
+                      </span>
                     </label>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
@@ -2439,8 +2453,8 @@ const QuoteModal = ({
 
             <div className={`${insetPanelClass} quote-selected-panel p-3 sm:p-3.5`}>
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-xs font-semibold text-white sm:text-sm">Itens do orcamento</p>
-                <p className="text-[11px] text-slate-400 sm:text-xs">{form.items.length} itens</p>
+                <p className="text-xs font-semibold text-white sm:text-sm">Itens do orçamento</p>
+                <p className="text-[11px] text-slate-400 sm:text-xs">{form.items.length} {form.items.length === 1 ? 'item' : 'itens'}</p>
               </div>
               {form.items.length === 0 ? (
                 <p className="text-xs text-slate-400 sm:text-sm">Nenhum item adicionado.</p>

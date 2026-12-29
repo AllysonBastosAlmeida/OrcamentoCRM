@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import PageTools from '../components/PageTools.jsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Plus } from 'lucide-react';
 import ModalPortal from '../components/ModalPortal.jsx';
 import ProductsTable from '../components/ProductsTable.jsx';
@@ -215,7 +216,14 @@ const Produtos = () => {
     }
   };
 
-  const handleDelete = async (product) => {
+  const [deleteCandidate, setDeleteCandidate] = useState(null);
+  const deleteDialog = useRef(null);
+
+  useEffect(() => {
+    if (deleteCandidate) deleteDialog.current.showModal();
+  }, [deleteCandidate]);
+
+  const handleDelete = (product) => {
     if (!hasSharePointConfig) {
       pushToast('Config do SharePoint ausente. Nao foi possivel excluir.', 'error');
       return;
@@ -225,8 +233,13 @@ const Produtos = () => {
       return;
     }
     if (deletingItem || deletingItem === 0) return;
-    const confirmed = window.confirm(`Excluir o item "${product?.name || 'Sem descricao'}"?`);
-    if (!confirmed) return;
+    setDeleteCandidate(product);
+  };
+
+  const confirmDelete = async () => {
+    const product = deleteCandidate;
+    if (!product || deletingItem != null) return;
+    deleteDialog.current.close();
     setDeletingItem(product.item);
     try {
       await removeProduct({ item: product.item });
@@ -246,11 +259,13 @@ const Produtos = () => {
   const modalSavingLabel = isEditing ? 'Salvando alteracoes' : 'Salvando item';
   return (
     <div className="space-y-3 sm:space-y-4">
+      <PageTools group="catalog">
       <div className="catalog-compact-toolbar">
         <div className="dashboard-action-row">
             <div className="inline-flex h-8 items-center rounded-xl border border-white/10 bg-white/5 p-1 text-[11px] font-semibold text-white">
               <button
                 type="button"
+                aria-pressed={sheet === sheetMateriais}
                 onClick={() => setSheet(sheetMateriais)}
                 className={`rounded-lg px-3 py-1 transition ${
                   sheet === sheetMateriais ? 'bg-gradient-primary text-white shadow-soft' : 'text-slate-200 hover:bg-white/10'
@@ -260,6 +275,7 @@ const Produtos = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={sheet === sheetServicos}
                 onClick={() => setSheet(sheetServicos)}
                 className={`rounded-lg px-3 py-1 transition ${
                   sheet === sheetServicos ? 'bg-gradient-primary text-white shadow-soft' : 'text-slate-200 hover:bg-white/10'
@@ -274,6 +290,7 @@ const Produtos = () => {
             </button>
         </div>
       </div>
+      </PageTools>
 
       {!hasSharePointConfig && (
         <div className="card border border-amber-500/30 bg-amber-500/10 p-2.5 text-amber-100 sm:p-4">
@@ -466,6 +483,26 @@ const Produtos = () => {
             </div>
           </div>
           </div>
+        </ModalPortal>
+      )}
+
+      {deleteCandidate && (
+        <ModalPortal>
+          <dialog
+            ref={deleteDialog}
+            className="cyber-dialog m-auto w-[92vw] max-w-sm rounded-2xl bg-slate-900 p-5 text-white"
+            aria-labelledby="delete-product-heading"
+            onClose={() => setDeleteCandidate(null)}
+          >
+            <h3 id="delete-product-heading" className="font-semibold">Excluir item?</h3>
+            <p className="mt-2 break-words text-sm text-slate-300">
+              O item <strong>{deleteCandidate.name || 'Sem descrição'}</strong> será excluído da planilha.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => deleteDialog.current.close()}>Cancelar</button>
+              <button type="button" className="btn-primary bg-rose-600" onClick={confirmDelete}>Excluir</button>
+            </div>
+          </dialog>
         </ModalPortal>
       )}
 

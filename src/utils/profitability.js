@@ -74,7 +74,7 @@ export const calculateQuoteProfitability = (quote) => {
         billed: itemTotal,
         realCost,
         difference: roundCurrency(itemTotal - realCost),
-        note: explicitCost !== null ? 'Valor real informado manualmente' : usesMaterialCost ? 'Custo base do material (coluna E da QQP)' : 'Custo calculado pela regra venda / 1,30',
+        note: explicitCost !== null ? 'Custo informado manualmente' : usesMaterialCost ? 'Custo base do material (coluna E da QQP)' : 'Custo calculado pela regra venda / 1,30',
       });
       return acc + realCost;
     }, 0),
@@ -109,7 +109,7 @@ export const calculateQuoteProfitability = (quote) => {
         billed: itemTotal,
         realCost,
         difference: roundCurrency(itemTotal - realCost),
-        note: explicitCost !== null ? 'Servico manual com valor real informado' : 'Servico manual sem valor real: custo zero',
+        note: explicitCost !== null ? 'Serviço manual com custo informado' : 'Serviço manual sem custo informado: custo zero',
       });
       coveredServiceRevenue += itemTotal;
       return;
@@ -176,7 +176,7 @@ export const calculateQuoteProfitability = (quote) => {
 
   if (manualWithoutRealCost.length > 0) {
     gaps.push(
-      `Ha ${manualWithoutRealCost.length} item(ns) manual(is) sem "Valor Real". Eles estao sendo considerados com custo zero ate esse valor ser informado.`,
+      `Serviços manuais sem custo informado: ${manualWithoutRealCost.length}. O cálculo considera custo zero até você preencher “Quanto você paga”.`,
     );
   }
 

@@ -1,3 +1,4 @@
+import PageTools from '../components/PageTools.jsx';
 import { useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import ExportButtons from '../components/ExportButtons.jsx';
@@ -61,6 +62,7 @@ const Relatorios = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <PageTools group="actions">
       <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-xs uppercase tracking-wide text-slate-400 sm:text-sm">Relatórios</p>
@@ -74,6 +76,7 @@ const Relatorios = () => {
           disabled={Boolean(exportingFormat)}
         />
       </div>
+      </PageTools>
 
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <div className="card p-3 sm:p-5">

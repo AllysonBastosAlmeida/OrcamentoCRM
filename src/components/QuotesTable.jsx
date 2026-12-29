@@ -108,7 +108,7 @@ const QuotesTable = ({
       (quote?.poNumber || quote?.id) &&
       String(quote.poNumber || quote.id) === String(updatingApproval);
     return (
-      <div className="flex min-w-0 items-center" aria-label={`Situação atual: ${currentOption.label}`}>
+      <div className="approval-options flex min-w-0 items-center" aria-label={`Situação atual: ${currentOption.label}`}>
         <div className="flex items-center gap-1.5">
           {approvalOptions.map((option) => {
           const isActive = option.key === currentKey;
@@ -254,7 +254,7 @@ const QuotesTable = ({
             <tr>
               <th className="px-2 py-2">{headerButton('PO', 'poNumber')}</th>
               <th className="px-2 py-2">{headerButton('Cliente', 'client')}</th>
-              <th className="px-2 py-2">{headerButton('Titulo', 'title')}</th>
+              <th className="px-2 py-2">{headerButton('Título', 'title')}</th>
               <th className="px-2 py-2">{headerButton('Valor', 'total', 'right')}</th>
               <th className="px-2 py-2 text-center">
                 <span className="inline-flex flex-col items-center text-[10px] font-semibold uppercase tracking-wide text-slate-300 sm:text-[11px]">
@@ -268,7 +268,7 @@ const QuotesTable = ({
               </th>
               <th className="px-2 py-2">{headerButton('Data', 'date', 'center')}</th>
               <th className="px-2 py-2 text-center">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-300 sm:text-[11px]">Acoes</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-300 sm:text-[11px]">Ações</span>
               </th>
             </tr>
           </thead>
@@ -290,7 +290,7 @@ const QuotesTable = ({
                 </td>
                 <td className="px-2 py-2 align-top">
                   <p className="truncate text-white">{quote.title}</p>
-                  <p className="text-[10px] text-slate-400">{quote.items?.length || 0} itens</p>
+                  <p className="text-[10px] text-slate-400">{quote.items?.length || 0} {quote.items?.length === 1 ? 'item' : 'itens'}</p>
                 </td>
                 <td className="px-2 py-2 text-right align-top text-white">{formatCurrency(quote.total)}</td>
                 <td className="px-2 py-2 text-center align-top">

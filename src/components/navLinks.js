@@ -2,11 +2,11 @@ import { ChartPie, ContactRound, FileSpreadsheet, LayoutGrid, PackageSearch, Use
 
 export const navLinks = [
   { to: '/', label: 'Dashboard', icon: LayoutGrid },
-  { to: '/orcamentos', label: 'Orcamentos', icon: FileSpreadsheet },
+  { to: '/orcamentos', label: 'Orçamentos', icon: FileSpreadsheet },
   { to: '/clientes', label: 'Clientes', icon: UsersRound },
   { to: '/contatos-internos', label: 'Contatos internos', icon: ContactRound },
   { to: '/produtos', label: 'Produto/Servi\u00e7os', icon: PackageSearch },
-  { to: '/relatorios', label: 'Relatorios', icon: ChartPie },
+  { to: '/relatorios', label: 'Relatórios', icon: ChartPie },
 ];
 
 const findLink = (path) => navLinks.find((link) => link.to === path);

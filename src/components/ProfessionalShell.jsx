@@ -1,9 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, FilePlus2, Menu, PanelTop, Sparkles, X } from 'lucide-react';
+import { ToolbarContext } from './toolbarContext.js';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, FilePlus2, Palette, Menu, PanelTop, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { acquireToken } from '../auth.js';
 import LogoutButton from './LogoutButton.jsx';
 import { navLinks } from './navLinks.js';
+
+const palettes = {
+  original: 'Original',
+  ocean: 'Oceano',
+  forest: 'Floresta',
+  sand: 'Areia',
+  lavender: 'Lavanda',
+  graphite: 'Grafite',
+};
+
+function readPalette(key) {
+  try {
+    const saved = localStorage.getItem(key);
+    if (Object.hasOwn(palettes, saved)) return saved;
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  return 'original';
+}
 
 const PAGE_TITLES = {
   '/': ['Visão geral'],
@@ -15,6 +35,36 @@ const PAGE_TITLES = {
 };
 
 const ProfessionalShell = ({ children, currentPath, user, mobileOpen, onMobileOpen, onMobileClose, onLogout, onCreateQuote, onUsePreviousInterface }) => {
+  const paletteKey = 'crm-palette:' + (user?.email?.trim().toLowerCase() || 'guest');
+  const [selection, setSelection] = useState(null);
+  const palette = useMemo(
+    () => selection?.key === paletteKey ? selection.value : readPalette(paletteKey),
+    [selection, paletteKey],
+  );
+
+  useLayoutEffect(() => {
+    if (palette === 'original') return;
+    document.body.dataset.crmPalette = palette;
+    return () => { delete document.body.dataset.crmPalette; };
+  }, [palette]);
+
+  function choosePalette(id) {
+    setSelection({ key: paletteKey, value: id });
+    try {
+      localStorage.setItem(paletteKey, id);
+    } catch {
+      // Keep the selection for this session.
+    }
+  }
+
+  // Let the picker close before Escape reaches window-level dialog handlers.
+  const handlePickerKey = (event) => {
+    if (event.key === 'Escape' && CSS.supports('selector(select:open)') && event.target.closest('select:open')) {
+      event.stopPropagation();
+    }
+  };
+
+  const [toolbar, setToolbar] = useState(null);
   const [title] = PAGE_TITLES[currentPath] || PAGE_TITLES['/'];
   const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
   const initials = useMemo(() => {
@@ -45,6 +95,27 @@ const ProfessionalShell = ({ children, currentPath, user, mobileOpen, onMobileOp
     };
   }, [user?.email]);
 
+  useEffect(() => {
+    function dismissAccount(event) {
+      const menu = document.querySelector('.professional-account-menu[open]');
+      if (!menu) return;
+      if (event.type === 'keydown') {
+        if (event.key !== 'Escape') return;
+        menu.querySelector('summary').focus();
+      } else if (menu.contains(event.target)) {
+        return;
+      }
+      menu.open = false;
+    }
+
+    document.addEventListener('pointerdown', dismissAccount);
+    document.addEventListener('keydown', dismissAccount);
+    return () => {
+      document.removeEventListener('pointerdown', dismissAccount);
+      document.removeEventListener('keydown', dismissAccount);
+    };
+  }, []);
+
   const renderAvatar = (className = 'professional-avatar') => (
     <div className={className} aria-hidden="true">{profilePhotoUrl ? <img src={profilePhotoUrl} alt="" /> : initials}</div>
   );
@@ -66,6 +137,16 @@ const ProfessionalShell = ({ children, currentPath, user, mobileOpen, onMobileOp
         <ChevronDown className="professional-account-chevron h-4 w-4" />
       </summary>
       <div className="professional-account-popover">
+        <fieldset className="palette-picker">
+          <legend><Palette size={15} />Paleta de cores</legend>
+          {Object.entries(palettes).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={palette === id} onClick={() => choosePalette(id)}>
+              <span data-crm-palette={id} className="palette-sample" aria-hidden="true" />
+              {label}
+              {palette === id && <Check size={15} className="ml-auto" />}
+            </button>
+          ))}
+        </fieldset>
         <button type="button" onClick={onUsePreviousInterface}><PanelTop className="h-4 w-4" /><span>Visual anterior</span></button>
         <LogoutButton onLogout={onLogout} className="professional-account-action professional-account-logout" />
       </div>
@@ -84,20 +165,24 @@ const ProfessionalShell = ({ children, currentPath, user, mobileOpen, onMobileOp
       {mobileOpen ? <div className="professional-mobile-overlay lg:hidden">
         <button type="button" className="professional-mobile-backdrop" onClick={onMobileClose} aria-label="Fechar menu" />
         <aside className="professional-mobile-drawer">
-          <div className="professional-brand"><div className="professional-logo"><img src={logoUrl} alt="" /></div><div><p>Clever Connection</p><span>CRM Comercial</span></div><button type="button" className="professional-icon-btn ml-auto" onClick={onMobileClose}><X className="h-5 w-5" /></button></div>
+          <div className="professional-brand"><div className="professional-logo"><img src={logoUrl} alt="" /></div><div><p>Clever Connection</p><span>CRM Comercial</span></div><button type="button" className="professional-icon-btn ml-auto" aria-label="Fechar menu" onClick={onMobileClose}><X className="h-5 w-5" /></button></div>
           {navigation}
           <div className="professional-sidebar-footer">{accountMenu(true)}</div>
         </aside>
       </div> : null}
 
-      <div className="professional-main">
-        <header className="professional-topbar">
+      <div className="professional-main" onKeyDown={handlePickerKey}>
+        <header className="professional-topbar professional-content">
           <button type="button" className="professional-icon-btn lg:hidden" onClick={onMobileOpen} aria-label="Abrir menu"><Menu className="h-5 w-5" /></button>
-          <div className="professional-workspace-status">{renderAvatar('professional-topbar-avatar')}<div><strong>Bem-vindo, {user?.name || 'Usuário'}</strong></div></div>
-          <div className="professional-context-pill"><Sparkles className="h-3.5 w-3.5" /><span>Você está em</span><strong>{title}</strong></div>
-          <button type="button" className="professional-primary-action" onClick={onCreateQuote}><FilePlus2 className="h-4 w-4" /><span>Novo orçamento</span></button>
+          <h1>{title}</h1>
+          <div className="page-tools" ref={setToolbar} />
+          {!['/', '/orcamentos'].includes(currentPath) && (
+            <button type="button" className="professional-primary-action" aria-label="Novo orçamento" onClick={onCreateQuote}><FilePlus2 className="h-4 w-4" /><span>Novo orçamento</span></button>
+          )}
         </header>
-        <main className="professional-content">{children}</main>
+        <main className="professional-content">
+          <ToolbarContext.Provider value={toolbar}>{children}</ToolbarContext.Provider>
+        </main>
       </div>
     </div>
   );

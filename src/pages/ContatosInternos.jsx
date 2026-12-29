@@ -1,3 +1,4 @@
+import PageTools from '../components/PageTools.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -191,6 +192,7 @@ const ContatosInternos = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      <PageTools group="actions">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-slate-400 sm:text-sm">Equipe</p>
@@ -207,6 +209,7 @@ const ContatosInternos = () => {
           </button>
         </div>
       </div>
+      </PageTools>
 
       <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
         <div className="card flex items-center gap-3 p-3 sm:p-4">
@@ -247,6 +250,7 @@ const ContatosInternos = () => {
         </div>
       </div>
 
+      <PageTools group="lookup">
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={search}
@@ -256,6 +260,7 @@ const ContatosInternos = () => {
           className="w-full max-w-md rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/50 sm:text-sm"
         />
       </div>
+      </PageTools>
 
       {error && <div className="card border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-100 sm:text-sm">Erro: {error}</div>}
 
@@ -481,7 +486,7 @@ const ContatosInternos = () => {
               <button className="btn-secondary" onClick={() => setConfirmEmployee(null)} disabled={deletingEmployee}>
                 Cancelar
               </button>
-              <button className="btn-primary" onClick={handleDeleteEmployee} disabled={deletingEmployee}>
+              <button className="btn-primary bg-rose-600" onClick={handleDeleteEmployee} disabled={deletingEmployee}>
                 {deletingEmployee ? 'Excluindo...' : 'Excluir'}
               </button>
             </div>
