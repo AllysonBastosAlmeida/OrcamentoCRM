@@ -49,7 +49,7 @@ const createDefaultManualForm = () => ({
   sku: '',
   category: '',
   unit: 'Un',
-  price: '0',
+  price: '',
   realCost: '',
   quantity: 1,
   type: 'materiais',
@@ -1177,20 +1177,24 @@ const QuoteModal = ({
     setManualError('');
   };
 
+  const manualPrice = parsePriceValue(manualForm.price);
+  const manualCost = manualForm.realCost === '' ? null : parsePriceValue(manualForm.realCost);
+  const belowCostCents = manualCost !== null && /\d/.test(manualForm.price) && manualPrice >= 0
+    ? Math.round(manualCost * 100) - Math.round(manualPrice * 100)
+    : 0;
+
   const handleAddManualItem = () => {
     const name = manualForm.name.trim();
-    const price = parsePriceValue(manualForm.price);
-    const realCost = manualForm.realCost === '' ? null : parsePriceValue(manualForm.realCost);
     const qty = Math.max(1, Number(manualForm.quantity || 1));
     if (!name) {
       setManualError('Informe o nome do item.');
       return;
     }
-    if (!price || price <= 0) {
+    if (!manualPrice || manualPrice <= 0) {
       setManualError('Informe quanto você cobra do cliente por unidade. O preço deve ser maior que zero.');
       return;
     }
-    if (manualForm.realCost !== '' && (realCost === null || realCost < 0)) {
+    if (manualCost !== null && manualCost < 0) {
       setManualError('Informe quanto você paga por unidade. O custo não pode ser negativo.');
       return;
     }
@@ -1203,8 +1207,8 @@ const QuoteModal = ({
       name,
       sku: manualForm.sku.trim(),
       category: manualForm.category.trim(),
-      price,
-      realCost,
+      price: manualPrice,
+      realCost: manualCost,
       quantity: qty,
       unit: manualForm.unit,
       type: manualForm.type,
@@ -2366,6 +2370,8 @@ const QuoteModal = ({
                     <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
                       Quanto você paga (R$)
                       <input
+                        inputMode="decimal"
+                        aria-describedby={belowCostCents > 0 ? 'manual-price-warning' : undefined}
                         value={manualForm.realCost}
                         onChange={(e) => setManualForm((prev) => ({ ...prev, realCost: e.target.value }))}
                         className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/60 sm:py-2 sm:text-sm"
@@ -2378,6 +2384,8 @@ const QuoteModal = ({
                     <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
                       Quanto você cobra do cliente (R$)
                       <input
+                        inputMode="decimal"
+                        aria-describedby={belowCostCents > 0 ? 'manual-price-warning' : undefined}
                         value={manualForm.price}
                         onChange={(e) => setManualForm((prev) => ({ ...prev, price: e.target.value }))}
                         className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs text-white outline-none focus:border-primary/60 sm:py-2 sm:text-sm"
@@ -2390,6 +2398,18 @@ const QuoteModal = ({
                       </span>
                     </label>
                   </div>
+                  {belowCostCents > 0 && (
+                    <div
+                      id="manual-price-warning"
+                      role="status"
+                      className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200 sm:text-sm"
+                    >
+                      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                      <p>
+                        <strong>Atenção!</strong> Você está cobrando {formatCurrency(belowCostCents / 100)} abaixo do custo por unidade. Confira os dois valores.
+                      </p>
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
                     <label className="block text-xs font-semibold text-slate-300 sm:text-sm">
                       Quantidade
